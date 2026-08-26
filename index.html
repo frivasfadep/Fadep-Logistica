@@ -71,6 +71,19 @@ body{font-family:system-ui,-apple-system,sans-serif;font-size:14px;background:#f
 .lf-popup .lf-nombre{font-size:13px;font-weight:700;color:#1a1a18;margin-bottom:6px}
 .lf-popup .lf-row{font-size:12px;color:#444;margin-bottom:3px;display:flex;gap:5px;line-height:1.4}
 .lf-popup .lf-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;margin-bottom:5px}
+.tab-count{display:inline-block;font-size:10px;font-weight:700;background:#f5b0b0;color:#7a1010;padding:1px 6px;border-radius:10px;margin-left:5px;vertical-align:1px}
+.standby-banner{background:#fdf0ee;border-color:#f5c0b0;color:#7a1010}
+.sb-stats{display:flex;align-items:baseline;gap:6px;margin-bottom:14px;font-size:13px;color:#666}
+.sb-stats strong{font-size:22px;color:#7a1010}
+.standby-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.sb-card{background:#fff;border:1px solid #f5c0b0;border-radius:10px;padding:12px 14px;cursor:pointer;transition:all .12s}
+.sb-card:hover{border-color:#e08070;box-shadow:0 2px 8px rgba(122,16,16,.1)}
+.sb-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.sb-card-tipo{font-size:11px;color:#999}
+.sb-card-nombre{font-size:13px;font-weight:700;color:#1a1a18;margin-bottom:4px;line-height:1.3}
+.sb-card-motivo{font-size:12px;color:#7a1010;line-height:1.4}
+.sb-card-motivo.muted{color:#bbb;font-style:italic}
+.sb-empty{text-align:center;color:#bbb;font-style:italic;padding:50px 0;font-size:13px}
 </style>
 </head>
 <body>
@@ -85,6 +98,7 @@ body{font-family:system-ui,-apple-system,sans-serif;font-size:14px;background:#f
 
 <div class="tabs">
   <div class="tab active" onclick="switchTab('calendario')">📅 Calendario mensual</div>
+  <div class="tab" onclick="switchTab('standby')">🔴 Stand by<span class="tab-count" id="sbCount" style="display:none"></span></div>
   <div class="tab" onclick="switchTab('mapa')">🗺 Vista de mapa</div>
 </div>
 
@@ -111,6 +125,14 @@ body{font-family:system-ui,-apple-system,sans-serif;font-size:14px;background:#f
     <span class="leg-hint">· Clic en cualquier visita para ver el detalle</span>
   </div>
   <div class="cal-wrap"><div class="cal-grid" id="calGrid"></div></div>
+</div>
+
+<!-- STAND BY -->
+<div id="panel-standby" class="panel">
+  <div class="info-banner standby-banner">🔴 Pedidos pendientes de despacho — sin fecha asignada todavía (falta de pago, dirección o coordinación). Hacé clic en cualquiera para ver el detalle.</div>
+  <div class="sb-stats"><strong id="sbTotal">0</strong> pedidos en stand by</div>
+  <div class="standby-grid" id="standbyGrid"></div>
+  <div class="sb-empty" id="sbEmpty" style="display:none">No hay pedidos en stand by en este momento.</div>
 </div>
 
 <!-- MAPA -->
@@ -175,7 +197,7 @@ const TIPOS = {
 };
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyh-dZGFgsbuWMr4sSN2iYNvsaO8MGGSKFeAxDrsdEn5ioUgFWSkxdXpNO_GozD079f/exec';
 
-let planData = {}, calMonth = new Date();
+let planData = {}, standbyData = [], calMonth = new Date();
 let mapaWeekStart = getMonday(new Date()), mapaFiltroFid = null;
 let fleteros = [...FLETEROS_FIJOS];
 let leafletMap = null, mapaMarkers = [], mapaLines = [], mapaInited = false;
@@ -188,20 +210,63 @@ function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace
 async function loadData(){
   try{
     const res = await fetch(SCRIPT_URL+'?t='+Date.now());
-    const data = JSON.parse(await res.text());
-    if(data && typeof data==='object' && !Array.isArray(data)) planData = data;
-    // Cargar fleteros extra si los hay en los datos
-    try{
-      const ex = localStorage.getItem('fadep_extra');
-      if(ex){const extras=JSON.parse(ex);extras.forEach(f=>{if(!fleteros.find(x=>x.id===f.id))fleteros.push(f);});}
-    }catch(e){}
-  }catch(e){planData={};}
+    const payload = JSON.parse(await res.text());
+    // Soporte para payload nuevo {plan, standby, extra} y legado (solo planData)
+    if(payload && payload.plan){
+      planData = payload.plan || {};
+      standbyData = payload.standby || [];
+      const extras = payload.extra || [];
+      extras.forEach(f=>{if(!fleteros.find(x=>x.id===f.id))fleteros.push(f);});
+    } else if(payload && typeof payload==='object' && !Array.isArray(payload)){
+      planData = payload;
+    }
+  }catch(e){planData={};standbyData=[];}
 }
 
 function switchTab(t){
-  ['calendario','mapa'].forEach(x=>{document.getElementById('panel-'+x).classList.toggle('active',x===t);});
-  document.querySelectorAll('.tab').forEach((el,i)=>{el.classList.toggle('active',['calendario','mapa'][i]===t);});
+  ['calendario','standby','mapa'].forEach(x=>{document.getElementById('panel-'+x).classList.toggle('active',x===t);});
+  document.querySelectorAll('.tab').forEach((el,i)=>{el.classList.toggle('active',['calendario','standby','mapa'][i]===t);});
   if(t==='mapa') initMapa();
+}
+
+function renderStandbyView(){
+  const grid=document.getElementById('standbyGrid');
+  const empty=document.getElementById('sbEmpty');
+  const cnt=document.getElementById('sbCount');
+  const total=document.getElementById('sbTotal');
+  grid.innerHTML='';
+  total.textContent=standbyData.length;
+  if(standbyData.length){cnt.style.display='inline-block';cnt.textContent=standbyData.length;}
+  else{cnt.style.display='none';}
+  empty.style.display=standbyData.length?'none':'block';
+  standbyData.forEach(dest=>{
+    const tp=TIPOS[dest.tipo]||TIPOS.propio;
+    const motivo=(dest.motivo||'').replace(/\n/g,' · ').slice(0,90);
+    const card=document.createElement('div');card.className='sb-card';
+    card.innerHTML=`<div class="sb-card-top"><span class="ficha-badge t-standby">🔴 Stand by</span><span class="sb-card-tipo">${tp.icon} ${tp.label}</span></div>
+      <div class="sb-card-nombre">${esc(dest.nombre)}</div>
+      <div class="sb-card-motivo${motivo?'':' muted'}">${motivo?esc(motivo):'Sin motivo especificado'}</div>`;
+    card.onclick=()=>openFichaStandby(dest);
+    grid.appendChild(card);
+  });
+}
+
+function openFichaStandby(dest){
+  const tp=TIPOS[dest.tipo]||TIPOS.propio;
+  const badge=document.getElementById('fichaBadge');
+  badge.textContent='🔴 Stand by — pendiente';badge.className='ficha-badge t-standby';
+  document.getElementById('fichaNombre').textContent=dest.nombre;
+  const rows=[
+    {icon:'⏳',label:'Estado',val:'Sin fecha asignada — pendiente de coordinación'},
+    {icon:'📝',label:'Motivo del stand by',val:dest.motivo||'Sin especificar'},
+    {icon:tp.icon,label:'Tipo de movimiento',val:tp.label},
+    dest.dir&&dest.dir.trim()&&dest.dir.trim().toUpperCase()!=='A CONFIRMAR'?{icon:'📍',label:'Dirección',val:dest.dir}:null,
+    dest.email?{icon:'✉',label:'Email',val:dest.email}:null,
+    dest.envio?{icon:'📦',label:'Qué enviamos / retiramos',val:dest.envio}:null,
+    dest.notas?{icon:'📝',label:'Notas',val:dest.notas}:null,
+  ].filter(Boolean);
+  document.getElementById('fichaBody').innerHTML=rows.map(r=>`<div class="ficha-row"><span class="ficha-icon">${r.icon}</span><div><div class="ficha-label">${r.label}</div><div class="ficha-val">${esc(r.val)}</div></div></div>`).join('');
+  document.getElementById('modalFicha').classList.add('open');
 }
 
 function prevMonth(){calMonth.setMonth(calMonth.getMonth()-1);renderCal()}
@@ -321,7 +386,7 @@ async function renderMapa(){
 // Init
 document.getElementById('headerDate').textContent=new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 actualizarMapaLabel();
-loadData().then(()=>{renderCal();});
+loadData().then(()=>{renderCal();renderStandbyView();});
 </script>
 </body>
 </html>
