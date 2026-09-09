@@ -35,6 +35,7 @@ body{font-family:system-ui,-apple-system,sans-serif;font-size:14px;background:#f
 .t-alimentos    {background:#fff8e6;color:#5a4000;border-color:#f5d878}
 .t-otros        {background:#f0f0f0;color:#444;border-color:#c0c0c0}
 .t-insumos-fadep{background:#fdeee0;color:#7a2800;border-color:#f5c098}
+.t-sindespacho  {background:#e4e7ea;color:#3d4750;border-color:#b8c0c8}
 .t-standby      {background:#fdf0ee;color:#7a1010;border-color:#f5b0b0}
 .cal-nav{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .cal-title{font-size:16px;font-weight:700;flex:1;text-align:center;color:#1a1a18;text-transform:capitalize}
@@ -184,7 +185,7 @@ const FLETEROS_FIJOS = [
 const DIAS = ['Lunes','Martes','Miércoles','Jueves','Viernes'];
 const TIPOS = {
   propio:        {label:'Entrega de mercadería',       cls:'t-propio',        icon:'🚚'},
-  externo:       {label:'Retiro en proveedor',          cls:'t-externo',       icon:'🚛'},
+  externo:       {label:'Retiro o entrega en proveedor',cls:'t-externo',       icon:'🚛'},
   retiro:        {label:'Retiro de devoluciones',       cls:'t-retiro',        icon:'📦'},
   muestra:       {label:'Envío/Retiro de muestras',     cls:'t-muestra',       icon:'🧪'},
   visita:        {label:'Visita comercial/producción',  cls:'t-visita',        icon:'🤝'},
@@ -193,7 +194,8 @@ const TIPOS = {
   traslado:      {label:'Traslado de personas',         cls:'t-traslado',      icon:'🧑'},
   alimentos:     {label:'Insumos/diligencias',          cls:'t-alimentos',     icon:'🔧'},
   otros:         {label:'Otros',                        cls:'t-otros',         icon:'🔩'},
-  insumos_fadep: {label:'Entrega de insumos en FADEP',   cls:'t-insumos-fadep', icon:'📥'}
+  insumos_fadep: {label:'Entrega de insumos en FADEP',   cls:'t-insumos-fadep', icon:'📥'},
+  sin_despacho:  {label:'Sin despachos',                 cls:'t-sindespacho',   icon:'🚫'}
 };
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyh-dZGFgsbuWMr4sSN2iYNvsaO8MGGSKFeAxDrsdEn5ioUgFWSkxdXpNO_GozD079f/exec';
 
