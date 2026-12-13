@@ -37,6 +37,34 @@ body{font-family:system-ui,-apple-system,sans-serif;font-size:14px;background:#f
 .t-insumos-fadep{background:#fdeee0;color:#7a2800;border-color:#f5c098}
 .t-sindespacho  {background:#e4e7ea;color:#3d4750;border-color:#b8c0c8}
 .t-standby      {background:#fdf0ee;color:#7a1010;border-color:#f5b0b0}
+
+/* ---- fase 1: estado del despacho + agenda semanal ---- */
+.sem-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px;flex:none}
+.sem-f .sem-dot{background:#1a7a3a}
+.sem-t{border:1.5px dashed #b7791f!important}.sem-t .sem-dot{background:#d99a1e}
+.sem-s{border:1.5px dashed #c0392b!important}.sem-s .sem-dot{background:#c0392b}
+#agTitle{text-transform:none}
+.ag-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.ag-chip{border:1px solid #d8d8d0;background:#fff;border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer;white-space:nowrap;color:#555;font-family:inherit}
+.ag-chip.on{background:#1a1a18;color:#fff;border-color:#1a1a18}
+.ag-chip b{font-weight:700;margin-left:4px}
+.ag-day{background:#fff;border:1px solid #e0e0da;border-radius:10px;margin-bottom:10px;overflow:hidden}
+.ag-day.hoy{border-color:#2a78d6;box-shadow:0 0 0 1px #2a78d6 inset}
+.ag-day.pasado{opacity:.6}
+.ag-dh{display:flex;align-items:baseline;gap:8px;padding:9px 14px;background:#f8f8f5;border-bottom:1px solid #eee;font-size:13px;font-weight:700}
+.ag-day.hoy .ag-dh{background:#f0f6ff;color:#2a78d6}
+.ag-dh small{font-weight:400;color:#999;font-size:11px}
+.ag-dh .ag-n{margin-left:auto;font-weight:600;font-size:11px;color:#999}
+.ag-body{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.ag-empty{font-size:12px;color:#bbb;font-style:italic;padding:4px 4px}
+.ag-item{display:flex;align-items:center;gap:10px;border:1px solid transparent;border-radius:8px;padding:8px 11px;cursor:pointer;transition:filter .1s}
+.ag-item:hover{filter:brightness(.96)}
+.ag-ico{font-size:16px;flex:none}
+.ag-main{min-width:0;flex:1}
+.ag-nombre{font-size:13px;font-weight:700;line-height:1.3;word-break:break-word}
+.ag-sub{font-size:11px;opacity:.8;line-height:1.35;margin-top:1px}
+.ag-est{font-size:10px;font-weight:700;white-space:nowrap;flex:none;opacity:.9}
+.ag-pool{border-style:dashed}
 .cal-nav{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .cal-title{font-size:16px;font-weight:700;flex:1;text-align:center;color:#1a1a18;text-transform:capitalize}
 .cal-wrap{border-radius:10px;border:1px solid #e0e0da;overflow-x:auto;background:#fff}
@@ -67,7 +95,7 @@ body{font-family:system-ui,-apple-system,sans-serif;font-size:14px;background:#f
 .ficha-row{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start}
 .ficha-icon{font-size:15px;flex-shrink:0;margin-top:1px}
 .ficha-label{font-size:11px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
-.ficha-val{font-size:13px;color:#1a1a18;line-height:1.4}
+.ficha-val{font-size:13px;color:#1a1a18;line-height:1.4;white-space:pre-line}
 .ficha-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;margin-bottom:6px;border:1px solid transparent}
 .lf-popup .lf-nombre{font-size:13px;font-weight:700;color:#1a1a18;margin-bottom:6px}
 .lf-popup .lf-row{font-size:12px;color:#444;margin-bottom:3px;display:flex;gap:5px;line-height:1.4}
@@ -98,34 +126,28 @@ body{font-family:system-ui,-apple-system,sans-serif;font-size:14px;background:#f
 </div>
 
 <div class="tabs">
-  <div class="tab active" onclick="switchTab('calendario')">📅 Calendario mensual</div>
+  <div class="tab active" onclick="switchTab('calendario')">📅 Agenda semanal</div>
   <div class="tab" onclick="switchTab('standby')">🔴 Stand by<span class="tab-count" id="sbCount" style="display:none"></span></div>
   <div class="tab" onclick="switchTab('mapa')">🗺 Vista de mapa</div>
 </div>
 
-<!-- CALENDARIO -->
+<!-- AGENDA SEMANAL -->
 <div id="panel-calendario" class="panel active">
-  <div class="info-banner">ℹ️ Hacé clic en cualquier visita para ver el detalle completo del despacho.</div>
+  <div class="info-banner"><span>ℹ️ Hacé clic en cualquier despacho para ver el detalle. Los de <b>borde punteado</b> son estimados y pueden cambiar de día.</span></div>
   <div class="cal-nav">
-    <button class="btn" onclick="prevMonth()">◀</button>
-    <span class="cal-title" id="calTitle">Cargando...</span>
-    <button class="btn" onclick="nextMonth()">▶</button>
+    <button class="btn" onclick="agSemana(-1)">◀</button>
+    <span class="cal-title" id="agTitle">Cargando...</span>
+    <button class="btn" onclick="agSemana(1)">▶</button>
+    <button class="btn" onclick="agHoy()">Hoy</button>
   </div>
+  <div class="ag-chips" id="agChips"></div>
   <div class="legend">
-    <span class="leg"><span class="leg-dot" style="background:#e6f2ff;border:1px solid #b8d4f5"></span>Entrega</span>
-    <span class="leg"><span class="leg-dot" style="background:#f3e8ff;border:1px solid #d0a8f5"></span>Retiro proveedor</span>
-    <span class="leg"><span class="leg-dot" style="background:#e8f5e8;border:1px solid #a8d8a8"></span>Devoluciones</span>
-    <span class="leg"><span class="leg-dot" style="background:#e8f5f5;border:1px solid #a0d8d8"></span>Muestras</span>
-    <span class="leg"><span class="leg-dot" style="background:#fff3e0;border:1px solid #ffc980"></span>Visita</span>
-    <span class="leg"><span class="leg-dot" style="background:#fdf0ee;border:1px solid #f5c0b0"></span>Retiro en FADEP</span>
-    <span class="leg"><span class="leg-dot" style="background:#e8eeff;border:1px solid #a8b8f5"></span>Documentación</span>
-    <span class="leg"><span class="leg-dot" style="background:#f5f0e8;border:1px solid #d8c898"></span>Traslado</span>
-    <span class="leg"><span class="leg-dot" style="background:#fff8e6;border:1px solid #f5d878"></span>Insumos</span>
-    <span class="leg"><span class="leg-dot" style="background:#f0f0f0;border:1px solid #c0c0c0"></span>Otros</span>
-    <span class="leg"><span class="leg-dot" style="background:#fdeee0;border:1px solid #f5c098"></span>Insumos en FADEP</span>
-    <span class="leg-hint">· Clic en cualquier visita para ver el detalle</span>
+    <span class="leg"><span class="sem-dot" style="background:#1a7a3a;margin:0"></span>Firme</span>
+    <span class="leg"><span class="leg-dot" style="border:1.5px dashed #b7791f;background:#fff"></span>Tentativo (estimado, sujeto a cambios)</span>
+    <span class="leg"><span class="leg-dot" style="border:1.5px dashed #c0392b;background:#fff"></span>Stand by (falta autorización)</span>
+    <span class="leg-hint">· Sin punto: movimientos sin pedido (visitas, retiros, documentación…)</span>
   </div>
-  <div class="cal-wrap"><div class="cal-grid" id="calGrid"></div></div>
+  <div id="agDias"></div>
 </div>
 
 <!-- STAND BY -->
@@ -199,7 +221,8 @@ const TIPOS = {
 };
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyh-dZGFgsbuWMr4sSN2iYNvsaO8MGGSKFeAxDrsdEn5ioUgFWSkxdXpNO_GozD079f/exec';
 
-let planData = {}, standbyData = [], calMonth = new Date();
+let planData = {}, standbyData = [], agWeek = getMonday(new Date());
+if(new Date().getDay()===0||new Date().getDay()===6){agWeek=new Date(agWeek);agWeek.setDate(agWeek.getDate()+7);}
 let mapaWeekStart = getMonday(new Date()), mapaFiltroFid = null;
 let fleteros = [...FLETEROS_FIJOS];
 let leafletMap = null, mapaMarkers = [], mapaLines = [], mapaInited = false;
@@ -271,38 +294,91 @@ function openFichaStandby(dest){
   document.getElementById('modalFicha').classList.add('open');
 }
 
-function prevMonth(){calMonth.setMonth(calMonth.getMonth()-1);renderCal()}
-function nextMonth(){calMonth.setMonth(calMonth.getMonth()+1);renderCal()}
-function renderCal(){
-  const m=calMonth.getMonth(),y=calMonth.getFullYear();
-  document.getElementById('calTitle').textContent=new Date(y,m,1).toLocaleDateString('es-AR',{month:'long',year:'numeric'});
-  const g=document.getElementById('calGrid');g.innerHTML='';
-  ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].forEach(d=>{const h=document.createElement('div');h.className='cal-dh';h.textContent=d;g.appendChild(h);});
-  const first=new Date(y,m,1);let dow=first.getDay();dow=dow===0?6:dow-1;
-  const dim=new Date(y,m+1,0).getDate(),prevDim=new Date(y,m,0).getDate();
-  const total=dow+dim,cells=total+(7-total%7)%7;
-  for(let i=0;i<cells;i++){
-    const cell=document.createElement('div');cell.className='cal-cell';
-    let dn,mo=0;
-    if(i<dow){dn=prevDim-dow+i+1;mo=-1;cell.classList.add('other')}
-    else if(i>=dow+dim){dn=i-dow-dim+1;mo=1;cell.classList.add('other')}
-    else{dn=i-dow+1}
-    const dt=new Date(y,m+mo,dn);
-    if(dt.toDateString()===new Date().toDateString())cell.classList.add('today-cal');
-    const num=document.createElement('div');num.className='cal-num';num.textContent=dn;cell.appendChild(num);
-    const dw=dt.getDay();
-    if(mo===0&&dw>=1&&dw<=5){
-      const di=dw-1,k=wKey(getMonday(dt)),wd=planData[k];
-      if(wd){fleteros.forEach(f=>{(wd[f.id]&&wd[f.id][di]||[]).forEach(dest=>{
-        const tp=TIPOS[dest.tipo]||TIPOS.propio;
-        const ctag=document.createElement('div');ctag.className='cal-tag '+tp.cls;
-        ctag.textContent=tp.icon+' '+(dest.nombre.length>16?dest.nombre.slice(0,14)+'…':dest.nombre);
-        ctag.title=dest.nombre;
-        ctag.onclick=()=>openFicha(dest,f,dt);cell.appendChild(ctag);
-      });});}
-    }
-    g.appendChild(cell);
+// Estado del despacho (calculado en el Admin al publicar)
+const SEM_TXT={firme:'Firme',tent:'Tentativo',stand:'Stand by'},SEM_ICO={firme:'🟢',tent:'🟡',stand:'🔴'};
+function semClase(d){const e=d&&d.sem&&d.sem.e;return e==='firme'?' sem-f':e==='tent'?' sem-t':e==='stand'?' sem-s':''}
+function semDot(d){return semClase(d)?'<span class="sem-dot"></span>':''}
+function semTitle(d){const e=d&&d.sem&&d.sem.e;return e?SEM_TXT[e]+(d.sem.m?': '+d.sem.m:''):''}
+function semRows(d){
+  const e=d&&d.sem&&d.sem.e;if(!e)return [];
+  const nota=e==='firme'?'':e==='tent'?'\nEstimado, sujeto a cambios.':'\nTodavía no se puede confirmar la fecha.';
+  return [{icon:SEM_ICO[e],label:'Estado',val:SEM_TXT[e]+(d.sem.m?' — '+d.sem.m:'')+nota}];
+}
+
+// Agenda semanal
+function agDestinosDia(wd,di){
+  const out=[];
+  if(!wd)return out;
+  fleteros.forEach(f=>{(wd[f.id]&&wd[f.id][di]||[]).forEach(dest=>out.push({dest,f}))});
+  return out;
+}
+function agContar(k){
+  const wd=planData[k];if(!wd)return 0;
+  let n=(wd.pool||[]).length;for(let i=0;i<5;i++)n+=agDestinosDia(wd,i).length;return n;
+}
+function agSemana(dir){agWeek=new Date(agWeek);agWeek.setDate(agWeek.getDate()+7*dir);renderAgenda()}
+function agHoy(){agWeek=getMonday(new Date());const w=new Date().getDay();if(w===0||w===6){agWeek=new Date(agWeek);agWeek.setDate(agWeek.getDate()+7)}renderAgenda()}
+function agIr(k){agWeek=new Date(k+'T00:00:00');renderAgenda()}
+function agItem(dest,f,dt){
+  const tp=TIPOS[dest.tipo]||TIPOS.propio;
+  const el=document.createElement('div');
+  el.className='ag-item '+tp.cls+semClase(dest);
+  const quien=dest.tipo==='externo'?(dest.transp||'Flete externo'):dest.tipo==='retiro-planta'?'Retiro en planta (cliente)':(f?f.nombre.split(' ')[0]:'');
+  const envio=(dest.envio||'').split('\n')[0].slice(0,60);
+  const est=dest.sem&&dest.sem.e?(SEM_ICO[dest.sem.e]+' '+SEM_TXT[dest.sem.e]):'';
+  el.innerHTML='<span class="ag-ico">'+tp.icon+'</span><div class="ag-main"><div class="ag-nombre">'+esc(dest.nombre)+'</div><div class="ag-sub">'+esc(tp.label)+(quien&&dt?' · '+esc(quien):'')+(envio?' · '+esc(envio):'')+'</div>'+(dest.sem&&dest.sem.m&&dest.sem.e!=='firme'?'<div class="ag-sub">'+esc(dest.sem.m)+'</div>':'')+'</div>'+(est?'<span class="ag-est">'+est+'</span>':'');
+  el.title=semTitle(dest);
+  el.onclick=()=>dt?openFicha(dest,f,dt):openFichaSinDia(dest);
+  return el;
+}
+function renderAgenda(){
+  const lunes=getMonday(agWeek),k=wKey(lunes),wd=planData[k];
+  const vie=new Date(lunes);vie.setDate(vie.getDate()+4);
+  document.getElementById('agTitle').textContent='Semana '+fmt(lunes)+' — '+fmt(vie);
+  /* chips: semana anterior a la actual hasta 6 semanas adelante */
+  const base=getMonday(new Date()),chips=document.getElementById('agChips');chips.innerHTML='';
+  for(let i=0;i<=6;i++){
+    const d=new Date(base);d.setDate(d.getDate()+7*i);const kk=wKey(d),n=agContar(kk);
+    const b=document.createElement('button');b.className='ag-chip'+(kk===k?' on':'');
+    b.innerHTML=(i===0?'Esta semana':fmt(d))+(n?'<b>'+n+'</b>':'');
+    b.onclick=()=>agIr(kk);chips.appendChild(b);
   }
+  const cont=document.getElementById('agDias');cont.innerHTML='';
+  const hoy=new Date();hoy.setHours(0,0,0,0);
+  for(let di=0;di<5;di++){
+    const dt=new Date(lunes);dt.setDate(dt.getDate()+di);
+    const items=agDestinosDia(wd,di);
+    const card=document.createElement('div');
+    card.className='ag-day'+(dt.getTime()===hoy.getTime()?' hoy':'')+(dt<hoy?' pasado':'');
+    card.innerHTML='<div class="ag-dh">'+DIAS[di]+' <small>'+fmt(dt)+(dt.getTime()===hoy.getTime()?' · hoy':'')+'</small><span class="ag-n">'+(items.length?items.length+(items.length>1?' despachos':' despacho'):'')+'</span></div>';
+    const body=document.createElement('div');body.className='ag-body';
+    if(!items.length){body.innerHTML='<div class="ag-empty">Sin despachos programados</div>'}
+    items.forEach(({dest,f})=>body.appendChild(agItem(dest,f,dt)));
+    card.appendChild(body);cont.appendChild(card);
+  }
+  const pool=(wd&&wd.pool)||[];
+  if(pool.length){
+    const card=document.createElement('div');card.className='ag-day';
+    card.innerHTML='<div class="ag-dh">Sin día asignado <small>previstos para esta semana, día a confirmar</small><span class="ag-n">'+pool.length+'</span></div>';
+    const body=document.createElement('div');body.className='ag-body';
+    pool.forEach(dest=>{const it=agItem(dest,null,null);it.classList.add('ag-pool');body.appendChild(it)});
+    card.appendChild(body);cont.appendChild(card);
+  }
+}
+function openFichaSinDia(dest){
+  const tp=TIPOS[dest.tipo]||TIPOS.propio;
+  const badge=document.getElementById('fichaBadge');
+  badge.textContent=tp.icon+' '+tp.label;badge.className='ficha-badge '+tp.cls;
+  document.getElementById('fichaNombre').textContent=dest.nombre;
+  const rows=[
+    {icon:'⏳',label:'Día',val:'Previsto para la semana — día a confirmar'},
+    ...semRows(dest),
+    dest.dir&&dest.dir.trim()&&dest.dir.trim().toUpperCase()!=='A CONFIRMAR'?{icon:'📍',label:'Dirección',val:dest.dir}:null,
+    dest.envio?{icon:'📦',label:'Qué enviamos / retiramos',val:dest.envio}:null,
+    dest.notas?{icon:'📝',label:'Notas',val:dest.notas}:null,
+  ].filter(Boolean);
+  document.getElementById('fichaBody').innerHTML=rows.map(r=>`<div class="ficha-row"><span class="ficha-icon">${r.icon}</span><div><div class="ficha-label">${r.label}</div><div class="ficha-val">${esc(r.val)}</div></div></div>`).join('');
+  document.getElementById('modalFicha').classList.add('open');
 }
 
 function openFicha(dest,f,dt){
@@ -313,6 +389,7 @@ function openFicha(dest,f,dt){
   const conductor=(dest.tipo==='externo')?(dest.transp||'Flete externo'):dest.tipo==='retiro-planta'?'Retiro en planta (cliente)':f?`${f.nombre} · ${f.vehiculo} · ${f.patente}`:'—';
   const rows=[
     {icon:'📅',label:'Fecha',val:dt.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})},
+    ...semRows(dest),
     {icon:'🚗',label:'Conductor / Transporte',val:conductor},
     dest.transp&&dest.tipo!=='externo'?{icon:'🚛',label:'Transportista',val:dest.transp}:null,
     dest.dir?{icon:'📍',label:'Dirección',val:dest.dir}:null,
@@ -388,7 +465,8 @@ async function renderMapa(){
 // Init
 document.getElementById('headerDate').textContent=new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 actualizarMapaLabel();
-loadData().then(()=>{renderCal();renderStandbyView();});
+loadData().then(()=>{renderAgenda();renderStandbyView();});
+renderAgenda();
 </script>
 </body>
 </html>
